@@ -44,7 +44,8 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; c
 const dayLabel = i => i === 0 ? "aujourd'hui" : i === 1 ? 'demain' : fmtDay(isoLocal(addDays(TODAY, i)));
 function windScore(s) {
   const d = DAILY.get(s.key); if (!d) return null;
-  return st.day < 0 ? d.slice(0, 7).filter(x => x.hours >= 2).length : (d[st.day] ? d[st.day].hours : 0);
+  if (st.day < 0) return d.filter(x => x.hours >= 2).length;
+  const k = isoLocal(addDays(TODAY, st.day)), x = d.find(y => y.date === k); return x ? x.hours : 0;
 }
 function visible() {
   return spots.filter(s => {
