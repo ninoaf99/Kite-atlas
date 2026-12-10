@@ -1,0 +1,14 @@
+{
+  "name": "Kite Atlas",
+  "short_name": "Kite Atlas",
+  "description": "Spots de kitesurf du monde : saisons, vent sur 7 jours, mode escale et carnet.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#02060b",
+  "theme_color": "#071827",
+  "icons": [
+    { "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
