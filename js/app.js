@@ -132,14 +132,37 @@ function marker(d) {
   const e = document.createElement('div');
   if (d.isCity) { e.className = 'city'; e.textContent = '✈'; return e; }
   e.className = 'mk'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', d.n);
-  const t = document.createElement('span'); t.textContent = d.n; e.appendChild(t);
+  e.innerHTML = '<div class="ic"></div><div class="chip"></div><span class="nm"></span>';
+  e.querySelector('.nm').textContent = d.n;
   e.addEventListener('click', ev => { ev.stopPropagation(); select(d, false); });
   d.el = e; one(d); return e;
 }
+/* marqueurs : silhouette de kite (saison), flèche de vent (prévisions), étiquette chiffrée au zoom */
+const KITE = (c, z) => `<svg viewBox="-16 -16 32 32" width="${z}" height="${z}"><path d="M-14 -1 Q0 -15 14 -1 Q7 -5 0 -4 Q-7 -5 -14 -1Z" fill="${c}" stroke="#04121d" stroke-width="1.3" stroke-linejoin="round"/><path d="M-13 -1 L0 13 L13 -1" fill="none" stroke="rgba(238,244,246,.8)" stroke-width="1"/><circle cx="0" cy="13" r="1.6" fill="rgba(238,244,246,.9)"/></svg>`;
+const ARROW = (c, len, rot, z = 32) => `<svg viewBox="-16 -16 32 32" width="${z}" height="${z}" style="transform:rotate(${Math.round(rot)}deg)"><path d="M0 ${-len / 2} L${len * 0.3} ${len * 0.1} L0 0 L${-len * 0.3} ${len * 0.1}Z" fill="${c}" stroke="#04121d" stroke-width="1.1" stroke-linejoin="round"/><line x1="0" y1="0" x2="0" y2="${len / 2}" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+function dayInfo(s) {
+  const d = DAILY.get(s.key); if (!d) return null;
+  if (st.day < 0) return [...d].sort((a, b) => b.hours - a.hours || b.max - a.max)[0] || null;
+  const k = isoLocal(addDays(TODAY, st.day)); return d.find(y => y.date === k) || null;
+}
 function one(s) {
   if (!s.el) return;
-  s.el.style.setProperty('--c', color(s));
-  s.el.classList.toggle('top', isTop(s)); s.el.classList.toggle('sel', st.sel === s); s.el.classList.toggle('fav', favs.has(s.key));
+  const c = color(s), top = isTop(s), short = esc(s.n.split(' (')[0]);
+  let ic, chip;
+  if (st.mode === 'wind' && fcState === 'ready') {
+    const x = dayInfo(s), kn = x ? x.max : 0;
+    if (x && x.dir != null) {
+      const len = 12 + Math.min(kn, 35) / 35 * 17;
+      ic = ARROW(c, len, x.dir + 180);
+      chip = `${ARROW(c, 22, x.dir + 180, 16)}<b>${nf(kn)} nd</b>`;
+    } else { ic = KITE(c, 18); chip = `<i style="background:${c}"></i><b>${nf(kn)} nd</b>`; }
+  } else {
+    ic = KITE(c, top ? 26 : 19);
+    chip = `<i style="background:${c}"></i><b>${short}</b>`;
+  }
+  s.el.querySelector('.ic').innerHTML = ic; s.el.querySelector('.chip').innerHTML = chip;
+  s.el.style.setProperty('--c', c);
+  s.el.classList.toggle('top', top); s.el.classList.toggle('sel', st.sel === s); s.el.classList.toggle('fav', favs.has(s.key));
 }
 function paint() { for (const s of spots) one(s); }
 function setAttr(zoomed) {
@@ -183,6 +206,7 @@ if (window.Globe) {
   let tiles = false, base = null;
   const findBase = () => { if (!base) world.scene().traverse(o => { if (!base && o.isMesh && o.material === mat) base = o; }); return base; };
   world.onZoom(p => {
+    document.body.classList.toggle('near', p.altitude < 0.85);
     const want = tiles ? p.altitude < 1.3 : p.altitude < 1.1;
     if (want === tiles) return; tiles = want; setAttr(want);
     world.globeTileEngineUrl(want ? tileUrl : null);
