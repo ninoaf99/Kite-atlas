@@ -82,8 +82,9 @@ export function hourOk(f, i, sea, thr) {
 
 /** Résumé par jour local du spot. Option range = [dateDébut, dateFin] au format AAAA-MM-JJ. */
 export function daily(f, sea, thr, range) {
-  const days = new Map();
+  const days = new Map(), now = Date.now() / 1000 - 3600;
   for (let i = 0; i < f.t.length; i++) {
+    if (f.t[i] < now) continue; // heures déjà passées
     const dt = new Date((f.t[i] + f.off) * 1000), key = dt.toISOString().slice(0, 10), h = dt.getUTCHours();
     if (range && (key < range[0] || key > range[1])) continue;
     if (!days.has(key)) days.set(key, { date: key, hours: 0, max: 0, gust: 0, dirs: [], win: null, run: null });
